@@ -1,4 +1,17 @@
-import type { Db, MenuItem, RestaurantTable } from "./types";
+import type {
+  CashRegister,
+  Db,
+  DiscountRecord,
+  Expense,
+  FoodReview,
+  GiftCard,
+  Membership,
+  MenuItem,
+  PaymentRecord,
+  Refund,
+  RestaurantTable,
+  SalaryRecord,
+} from "./types";
 import { MENU_PHOTOS_BY_CATEGORY } from "./menu-photos";
 
 const menu: Omit<MenuItem, "id">[] = [
@@ -269,11 +282,60 @@ export function seedDb(): Db {
     seats: s,
     status: "free",
   }));
+  const foodReviews: FoodReview[] = [
+    {
+      id: "seed-review-1",
+      menuItemId: "seed-menu-4",
+      name: "Nadia",
+      rating: 5,
+      comment: "Tender, smoky, and exactly the kind of plate you keep talking about.",
+      createdAt: "2026-10-18T18:30:00.000Z",
+    },
+    {
+      id: "seed-review-2",
+      menuItemId: "seed-menu-8",
+      name: "Farhan",
+      rating: 5,
+      comment: "The burnt honey cheesecake was rich without being too heavy.",
+      createdAt: "2026-10-21T19:10:00.000Z",
+    },
+  ];
+  const memberships: Membership[] = [
+    { id: "member-1", name: "Asha Rahman", phone: "01700000001", points: 1850, tier: "Gold", joinedAt: "2025-09-12T10:00:00.000Z" },
+    { id: "member-2", name: "Imran Hossain", phone: "01700000002", points: 820, tier: "Silver", joinedAt: "2026-01-20T10:00:00.000Z" },
+  ];
+  const giftCards: GiftCard[] = [
+    { id: "gift-1", code: "AUR-5H82-K9", initialBalance: 5000, balance: 3200, status: "active", issuedAt: "2026-12-12T10:00:00.000Z" },
+  ];
+  const expenses: Expense[] = [
+    { id: "expense-1", description: "Produce and dairy delivery", category: "Ingredients", amount: 12500, date: "2026-12-28", paidBy: "Admin" },
+  ];
+  const refunds: Refund[] = [];
+  const salaries: SalaryRecord[] = [
+    { id: "salary-1", employeeName: "Demo Staff", month: "2026-12", gross: 30000, deductions: 1500, net: 28500, status: "pending" },
+  ];
+  const payments: PaymentRecord[] = [];
+  const discounts: DiscountRecord[] = [
+    { id: "discount-1", orderId: "seed-order-welcome", description: "Welcome membership discount", amount: 350, createdAt: "2026-12-28T18:30:00.000Z" },
+  ];
+  const cashRegisters: CashRegister[] = [
+    { id: "register-1", date: "2026-12-28", openingCash: 5000, cashSales: 18000, cashOut: 2300, closingCash: 20700, reconciled: true },
+  ];
   return {
     menuItems,
     tables,
     orders: [],
     reservations: [],
     users: [{ id: "seed-admin", name: "Demo Admin", email: "admin@example.com", role: "admin" }],
+    wishlistMenuItemIds: [],
+    foodReviews,
+    memberships,
+    giftCards,
+    expenses,
+    refunds,
+    salaries,
+    payments,
+    discounts,
+    cashRegisters,
   };
 }

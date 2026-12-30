@@ -37,6 +37,8 @@ describe("restaurant store seed migration", () => {
       orders: [],
       reservations: [],
       users: [],
+      wishlistMenuItemIds: [],
+      foodReviews: [],
     };
     window.localStorage.setItem("restaurant-db-v1", JSON.stringify(savedDb));
 

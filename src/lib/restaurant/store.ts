@@ -52,6 +52,28 @@ function readAll(): State {
       const seededItems = seedDb().menuItems;
       const seededById = new Map(seededItems.map((item) => [item.id, item]));
       let changed = false;
+      const wishlistMenuItemIds = db.wishlistMenuItemIds ?? [];
+      const foodReviews = db.foodReviews ?? seedDb().foodReviews;
+      const memberships = db.memberships ?? seedDb().memberships;
+      const giftCards = db.giftCards ?? seedDb().giftCards;
+      const expenses = db.expenses ?? seedDb().expenses;
+      const refunds = db.refunds ?? seedDb().refunds;
+      const salaries = db.salaries ?? seedDb().salaries;
+      const payments = db.payments ?? seedDb().payments;
+      const discounts = db.discounts ?? seedDb().discounts;
+      const cashRegisters = db.cashRegisters ?? seedDb().cashRegisters;
+      if (
+        db.wishlistMenuItemIds === undefined ||
+        db.foodReviews === undefined ||
+        db.memberships === undefined ||
+        db.giftCards === undefined ||
+        db.expenses === undefined ||
+        db.refunds === undefined ||
+        db.salaries === undefined ||
+        db.payments === undefined ||
+        db.discounts === undefined ||
+        db.cashRegisters === undefined
+      ) changed = true;
       const menuItems = db.menuItems.map((item) => {
         const category = LEGACY_CATEGORIES[item.category.toLowerCase()] ?? item.category;
         const photo = item.photo ?? seededById.get(item.id)?.photo;
@@ -62,7 +84,20 @@ function readAll(): State {
       const existingMenuIds = new Set(db.menuItems.map((item) => item.id));
       const newSeedItems = seededItems.filter((item) => !existingMenuIds.has(item.id));
       if (changed || newSeedItems.length > 0) {
-        db = { ...db, menuItems: [...menuItems, ...newSeedItems] };
+        db = {
+          ...db,
+          menuItems: [...menuItems, ...newSeedItems],
+          wishlistMenuItemIds,
+          foodReviews,
+          memberships,
+          giftCards,
+          expenses,
+          refunds,
+          salaries,
+          payments,
+          discounts,
+          cashRegisters,
+        };
         window.localStorage.setItem(DB_KEY, JSON.stringify(db));
       }
     } else {

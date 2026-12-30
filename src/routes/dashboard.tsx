@@ -10,6 +10,7 @@ import {
   Receipt,
   Users,
   Armchair,
+  WalletCards,
   type LucideIcon,
 } from "lucide-react";
 import { LoadingState, StatusBadge } from "@/components/restaurant/states";
@@ -36,7 +37,8 @@ type NavTo =
   | "/dashboard/reservations"
   | "/dashboard/bills"
   | "/dashboard/menu"
-  | "/dashboard/staff";
+  | "/dashboard/staff"
+  | "/dashboard/finance";
 
 const NAV: { to: NavTo; label: string; icon: LucideIcon; adminOnly?: true }[] = [
   { to: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -46,6 +48,7 @@ const NAV: { to: NavTo; label: string; icon: LucideIcon; adminOnly?: true }[] = 
   { to: "/dashboard/bills", label: "Bills", icon: Receipt },
   { to: "/dashboard/menu", label: "Menu", icon: BookOpen, adminOnly: true },
   { to: "/dashboard/staff", label: "Staff", icon: Users, adminOnly: true },
+  { to: "/dashboard/finance", label: "Finance", icon: WalletCards, adminOnly: true },
 ];
 
 function DashboardLayout() {

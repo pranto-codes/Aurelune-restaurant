@@ -65,6 +65,90 @@ export interface Reservation {
   createdAt: string;
 }
 
+export interface FoodReview {
+  id: string;
+  menuItemId: string;
+  name: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export type MembershipTier = "Bronze" | "Silver" | "Gold";
+
+export interface Membership {
+  id: string;
+  name: string;
+  phone: string;
+  points: number;
+  tier: MembershipTier;
+  joinedAt: string;
+}
+
+export interface GiftCard {
+  id: string;
+  code: string;
+  initialBalance: number;
+  balance: number;
+  status: "active" | "redeemed";
+  issuedAt: string;
+}
+
+export interface Expense {
+  id: string;
+  description: string;
+  category: string;
+  amount: number;
+  date: string;
+  paidBy: string;
+}
+
+export interface Refund {
+  id: string;
+  orderId: string;
+  amount: number;
+  reason: string;
+  method: "cash" | "card";
+  createdAt: string;
+}
+
+export interface SalaryRecord {
+  id: string;
+  employeeName: string;
+  month: string;
+  gross: number;
+  deductions: number;
+  net: number;
+  status: "pending" | "paid";
+}
+
+export interface PaymentRecord {
+  id: string;
+  orderId: string;
+  method: "cash" | "card";
+  amount: number;
+  paidAt: string;
+  reconciled: boolean;
+}
+
+export interface DiscountRecord {
+  id: string;
+  orderId: string;
+  description: string;
+  amount: number;
+  createdAt: string;
+}
+
+export interface CashRegister {
+  id: string;
+  date: string;
+  openingCash: number;
+  cashSales: number;
+  cashOut: number;
+  closingCash: number;
+  reconciled: boolean;
+}
+
 /** Staff list entry. Passwords are never stored or returned. */
 export interface StaffUser {
   id: string;
@@ -79,4 +163,14 @@ export interface Db {
   orders: Order[];
   reservations: Reservation[];
   users: StaffUser[];
+  wishlistMenuItemIds: string[];
+  foodReviews: FoodReview[];
+  memberships: Membership[];
+  giftCards: GiftCard[];
+  expenses: Expense[];
+  refunds: Refund[];
+  salaries: SalaryRecord[];
+  payments: PaymentRecord[];
+  discounts: DiscountRecord[];
+  cashRegisters: CashRegister[];
 }

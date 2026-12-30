@@ -16,6 +16,7 @@ import { Route as OrderRouteImport } from './routes/order'
 import { Route as ReserveRouteImport } from './routes/reserve'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardBillsRouteImport } from './routes/dashboard.bills'
+import { Route as DashboardFinanceRouteImport } from './routes/dashboard.finance'
 import { Route as DashboardMenuRouteImport } from './routes/dashboard.menu'
 import { Route as DashboardOrdersRouteImport } from './routes/dashboard.orders'
 import { Route as DashboardReservationsRouteImport } from './routes/dashboard.reservations'
@@ -57,6 +58,11 @@ const DashboardBillsRoute = DashboardBillsRouteImport.update({
   path: '/bills',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardFinanceRoute = DashboardFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardMenuRoute = DashboardMenuRouteImport.update({
   id: '/menu',
   path: '/menu',
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/order': typeof OrderRoute
   '/reserve': typeof ReserveRoute
   '/dashboard/bills': typeof DashboardBillsRoute
+  '/dashboard/finance': typeof DashboardFinanceRoute
   '/dashboard/menu': typeof DashboardMenuRoute
   '/dashboard/orders': typeof DashboardOrdersRoute
   '/dashboard/reservations': typeof DashboardReservationsRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/order': typeof OrderRoute
   '/reserve': typeof ReserveRoute
   '/dashboard/bills': typeof DashboardBillsRoute
+  '/dashboard/finance': typeof DashboardFinanceRoute
   '/dashboard/menu': typeof DashboardMenuRoute
   '/dashboard/orders': typeof DashboardOrdersRoute
   '/dashboard/reservations': typeof DashboardReservationsRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/order': typeof OrderRoute
   '/reserve': typeof ReserveRoute
   '/dashboard/bills': typeof DashboardBillsRoute
+  '/dashboard/finance': typeof DashboardFinanceRoute
   '/dashboard/menu': typeof DashboardMenuRoute
   '/dashboard/orders': typeof DashboardOrdersRoute
   '/dashboard/reservations': typeof DashboardReservationsRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/order'
     | '/reserve'
     | '/dashboard/bills'
+    | '/dashboard/finance'
     | '/dashboard/menu'
     | '/dashboard/orders'
     | '/dashboard/reservations'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/order'
     | '/reserve'
     | '/dashboard/bills'
+    | '/dashboard/finance'
     | '/dashboard/menu'
     | '/dashboard/orders'
     | '/dashboard/reservations'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/order'
     | '/reserve'
     | '/dashboard/bills'
+    | '/dashboard/finance'
     | '/dashboard/menu'
     | '/dashboard/orders'
     | '/dashboard/reservations'
@@ -228,6 +240,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardBillsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/finance': {
+      id: '/dashboard/finance'
+      path: '/finance'
+      fullPath: '/dashboard/finance'
+      preLoaderRoute: typeof DashboardFinanceRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/menu': {
       id: '/dashboard/menu'
       path: '/menu'
@@ -268,6 +287,7 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardBillsRoute: typeof DashboardBillsRoute
+  DashboardFinanceRoute: typeof DashboardFinanceRoute
   DashboardMenuRoute: typeof DashboardMenuRoute
   DashboardOrdersRoute: typeof DashboardOrdersRoute
   DashboardReservationsRoute: typeof DashboardReservationsRoute
@@ -278,6 +298,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardBillsRoute: DashboardBillsRoute,
+  DashboardFinanceRoute: DashboardFinanceRoute,
   DashboardMenuRoute: DashboardMenuRoute,
   DashboardOrdersRoute: DashboardOrdersRoute,
   DashboardReservationsRoute: DashboardReservationsRoute,

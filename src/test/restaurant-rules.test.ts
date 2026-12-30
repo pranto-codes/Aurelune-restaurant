@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   ApiError,
+  addExpense,
+  addLoyaltyPoints,
   createMenuItem,
   createOrder,
   createReservation,
   createStaff,
   createTable,
+  createFoodReview,
+  issueGiftCard,
+  joinMembership,
   listFreeTables,
   listMenu,
   listOrders,
   listReservations,
   listStaff,
+  listWishlist,
+  toggleWishlist,
   updateMenuItem,
   updateOrderStatus,
   updateReservation,
@@ -126,6 +133,68 @@ describe("menu", () => {
         createMenuItem(db, "admin", { name: "A", price: 0, category: "x", available: true }),
       ),
     ).toBe(400);
+  });
+});
+
+describe("wishlist and food reviews", () => {
+  it("guests can save, remove, and review menu items", () => {
+    const db = seedDb();
+    const saved = toggleWishlist(db, null, ITEM);
+    expect(saved.data).toEqual([ITEM]);
+    expect(listWishlist(saved.db).map((item) => item.id)).toEqual([ITEM]);
+
+    const removed = toggleWishlist(saved.db, null, ITEM);
+    expect(removed.data).toEqual([]);
+
+    const reviewed = createFoodReview(db, null, {
+      menuItemId: ITEM,
+      name: "Asha",
+      rating: 5,
+      comment: "Bright and smoky.",
+    });
+    expect(reviewed.data.name).toBe("Asha");
+    expect(reviewed.data.rating).toBe(5);
+  });
+
+  it("rejects invalid review content", () => {
+    const db = seedDb();
+    expect(status(() =>
+      createFoodReview(db, null, { menuItemId: "missing", name: "Asha", rating: 5, comment: "Great" }),
+    )).toBe(400);
+    expect(status(() =>
+      createFoodReview(db, null, { menuItemId: ITEM, name: "", rating: 5, comment: "Great" }),
+    )).toBe(400);
+    expect(status(() =>
+      createFoodReview(db, null, { menuItemId: ITEM, name: "Asha", rating: 6, comment: "Great" }),
+    )).toBe(400);
+  });
+});
+
+describe("memberships, gift cards and expenses", () => {
+  it("joins membership tiers and adds loyalty points", () => {
+    const db = seedDb();
+    const member = joinMembership(db, null, { name: "Tahmina", phone: "01700000099" }).data;
+    expect(member.tier).toBe("Bronze");
+
+    const gold = addLoyaltyPoints({ ...db, memberships: [member] }, "staff", member.id, 1600).data;
+    expect(gold.points).toBe(1600);
+    expect(gold.tier).toBe("Gold");
+  });
+
+  it("issues a gift card and records an expense", () => {
+    const db = seedDb();
+    const card = issueGiftCard(db, "staff", { initialBalance: 1000 }).data;
+    expect(card.balance).toBe(1000);
+    expect(card.code).toMatch(/^AUR-/);
+
+    const expense = addExpense(db, "staff", {
+      description: "Cleaning supplies",
+      category: "Operations",
+      amount: 750,
+      date: "2026-12-30",
+      paidBy: "Staff",
+    }).data;
+    expect(expense.amount).toBe(750);
   });
 });
 

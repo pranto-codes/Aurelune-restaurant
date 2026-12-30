@@ -6,13 +6,23 @@ import {
   ORDER_STATUSES,
   TABLE_STATUSES,
   type Actor,
+  type CashRegister,
   type Db,
+  type DiscountRecord,
+  type Expense,
+  type FoodReview,
+  type GiftCard,
+  type Membership,
+  type MembershipTier,
   type MenuItem,
   type Order,
   type OrderLine,
   type OrderStatus,
+  type PaymentRecord,
+  type Refund,
   type Reservation,
   type RestaurantTable,
+  type SalaryRecord,
   type StaffUser,
   type TableStatus,
 } from "./types";
@@ -123,6 +133,64 @@ export function updateMenuItem(
   return {
     db: { ...db, menuItems: db.menuItems.map((m) => (m.id === id ? item : m)) },
     data: item,
+  };
+}
+
+export function listWishlist(db: Db): MenuItem[] {
+  return db.menuItems.filter((item) => db.wishlistMenuItemIds.includes(item.id));
+}
+
+export function toggleWishlist(db: Db, _actor: Actor, menuItemId: string): Result<string[]> {
+  const item = db.menuItems.find((menuItem) => menuItem.id === menuItemId);
+  if (!item) throw new ApiError(404, "Menu item not found.");
+  const saved = db.wishlistMenuItemIds.includes(menuItemId);
+  const wishlistMenuItemIds = saved
+    ? db.wishlistMenuItemIds.filter((id) => id !== menuItemId)
+    : [...db.wishlistMenuItemIds, menuItemId];
+  return {
+    db: { ...db, wishlistMenuItemIds },
+    data: wishlistMenuItemIds,
+  };
+}
+
+export function listFoodReviews(db: Db): FoodReview[] {
+  return [...db.foodReviews].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export interface FoodReviewInput {
+  menuItemId: string;
+  name: string;
+  rating: number;
+  comment: string;
+}
+
+export function createFoodReview(
+  db: Db,
+  _actor: Actor,
+  input: FoodReviewInput,
+): Result<FoodReview> {
+  if (!db.menuItems.some((item) => item.id === input.menuItemId)) {
+    throw new ApiError(400, "Choose a dish to review.");
+  }
+  if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
+    throw new ApiError(400, "Choose a rating from 1 to 5.");
+  }
+  const name = text(input.name);
+  const comment = text(input.comment);
+  if (!name) throw new ApiError(400, "Name is required.");
+  if (!comment) throw new ApiError(400, "Tell us what you enjoyed.");
+  if (comment.length > 280) throw new ApiError(400, "Keep your review under 280 characters.");
+  const review: FoodReview = {
+    id: newId(),
+    menuItemId: input.menuItemId,
+    name,
+    rating: input.rating,
+    comment,
+    createdAt: new Date().toISOString(),
+  };
+  return {
+    db: { ...db, foodReviews: [...db.foodReviews, review] },
+    data: review,
   };
 }
 
@@ -357,6 +425,299 @@ export function updateReservation(
 
   return {
     db: { ...db, tables, reservations: db.reservations.map((r) => (r.id === id ? updated : r)) },
+    data: updated,
+  };
+}
+
+// ---- memberships, loyalty and gift cards ----
+
+function membershipTier(points: number): MembershipTier {
+  return points >= 1500 ? "Gold" : points >= 500 ? "Silver" : "Bronze";
+}
+
+export function listMemberships(db: Db, actor: Actor): Membership[] {
+  requireStaff(actor);
+  return db.memberships;
+}
+
+export function joinMembership(
+  db: Db,
+  _actor: Actor,
+  input: { name: string; phone: string },
+): Result<Membership> {
+  const name = text(input.name);
+  const phone = text(input.phone);
+  if (!name) throw new ApiError(400, "Name is required.");
+  if (!phone) throw new ApiError(400, "Phone number is required.");
+  const existing = db.memberships.find((member) => member.phone === phone);
+  if (existing) return { db, data: existing };
+  const member: Membership = {
+    id: newId(),
+    name,
+    phone,
+    points: 0,
+    tier: "Bronze",
+    joinedAt: new Date().toISOString(),
+  };
+  return { db: { ...db, memberships: [...db.memberships, member] }, data: member };
+}
+
+export function addLoyaltyPoints(
+  db: Db,
+  actor: Actor,
+  memberId: string,
+  points: number,
+): Result<Membership> {
+  requireStaff(actor);
+  if (!Number.isInteger(points) || points < 1) {
+    throw new ApiError(400, "Points must be a positive whole number.");
+  }
+  const member = db.memberships.find((entry) => entry.id === memberId);
+  if (!member) throw new ApiError(404, "Member not found.");
+  const updated = { ...member, points: member.points + points, tier: membershipTier(member.points + points) };
+  return {
+    db: { ...db, memberships: db.memberships.map((entry) => (entry.id === memberId ? updated : entry)) },
+    data: updated,
+  };
+}
+
+export function listGiftCards(db: Db, actor: Actor): GiftCard[] {
+  requireStaff(actor);
+  return db.giftCards;
+}
+
+export function issueGiftCard(
+  db: Db,
+  actor: Actor,
+  input: { initialBalance: number },
+): Result<GiftCard> {
+  requireStaff(actor);
+  if (!Number.isFinite(input.initialBalance) || input.initialBalance <= 0) {
+    throw new ApiError(400, "Gift card value must be greater than 0.");
+  }
+  const random = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const card: GiftCard = {
+    id: newId(),
+    code: `AUR-${random.slice(0, 3)}-${random.slice(3)}`,
+    initialBalance: round2(input.initialBalance),
+    balance: round2(input.initialBalance),
+    status: "active",
+    issuedAt: new Date().toISOString(),
+  };
+  return { db: { ...db, giftCards: [...db.giftCards, card] }, data: card };
+}
+
+export function lookupGiftCard(db: Db, code: string): GiftCard | null {
+  return db.giftCards.find((card) => card.code.toUpperCase() === code.trim().toUpperCase()) ?? null;
+}
+
+export function redeemGiftCard(
+  db: Db,
+  actor: Actor,
+  code: string,
+  amount: number,
+): Result<GiftCard> {
+  requireStaff(actor);
+  const card = db.giftCards.find((entry) => entry.code.toUpperCase() === code.trim().toUpperCase());
+  if (!card) throw new ApiError(404, "Gift card not found.");
+  if (card.status !== "active") throw new ApiError(400, "This gift card has been redeemed.");
+  if (!Number.isFinite(amount) || amount <= 0) throw new ApiError(400, "Enter a valid amount.");
+  if (amount > card.balance) throw new ApiError(400, "Amount exceeds the gift card balance.");
+  const balance = round2(card.balance - amount);
+  const updated: GiftCard = { ...card, balance, status: balance === 0 ? "redeemed" : "active" };
+  return {
+    db: { ...db, giftCards: db.giftCards.map((entry) => (entry.id === card.id ? updated : entry)) },
+    data: updated,
+  };
+}
+
+// ---- financial management ----
+
+export interface FinancialSummary {
+  dailyRevenue: number;
+  monthlyRevenue: number;
+  totalExpenses: number;
+  refunds: number;
+  discounts: number;
+  vat: number;
+  profit: number;
+  unreconciledPayments: number;
+  cashInRegister: number;
+}
+
+export function getFinancialSummary(db: Db, actor: Actor, now = new Date()): FinancialSummary {
+  requireStaff(actor);
+  return getFinancialSummaryForDate(db, actor, now);
+}
+
+export function getFinancialSummaryForDate(
+  db: Db,
+  actor: Actor,
+  now: Date,
+): FinancialSummary {
+  requireStaff(actor);
+  const today = now.toISOString().slice(0, 10);
+  const month = today.slice(0, 7);
+  const paidOrders = db.orders.filter((order) => order.status === "paid");
+  const dailyRevenue = round2(
+    paidOrders
+      .filter((order) => (order.paidAt ?? order.createdAt).slice(0, 10) === today)
+      .reduce((sum, order) => sum + order.total, 0),
+  );
+  const monthlyRevenue = round2(
+    paidOrders
+      .filter((order) => (order.paidAt ?? order.createdAt).slice(0, 7) === month)
+      .reduce((sum, order) => sum + order.total, 0),
+  );
+  const totalExpenses = round2(
+    db.expenses.filter((expense) => expense.date.slice(0, 7) === month).reduce((sum, expense) => sum + expense.amount, 0),
+  );
+  const refunds = round2(
+    db.refunds
+      .filter((refund) => refund.createdAt.slice(0, 7) === month)
+      .reduce((sum, refund) => sum + refund.amount, 0),
+  );
+  const discounts = round2(
+    db.discounts
+      .filter((discount) => discount.createdAt.slice(0, 7) === month)
+      .reduce((sum, discount) => sum + discount.amount, 0),
+  );
+  const vat = round2(monthlyRevenue * 0.05);
+  const profit = round2(monthlyRevenue - totalExpenses - refunds - vat);
+  return {
+    dailyRevenue,
+    monthlyRevenue,
+    totalExpenses,
+    refunds,
+    discounts,
+    vat,
+    profit,
+    unreconciledPayments: db.payments.filter((payment) => !payment.reconciled).length,
+    cashInRegister: round2(
+      db.cashRegisters
+        .filter((register) => register.date === today)
+        .reduce((sum, register) => sum + register.closingCash, 0),
+    ),
+  };
+}
+
+export function addExpense(
+  db: Db,
+  actor: Actor,
+  input: { description: string; category: string; amount: number; date: string; paidBy: string },
+): Result<Expense> {
+  requireStaff(actor);
+  const description = text(input.description);
+  if (!description) throw new ApiError(400, "Expense description is required.");
+  if (!text(input.category)) throw new ApiError(400, "Expense category is required.");
+  if (!Number.isFinite(input.amount) || input.amount <= 0) throw new ApiError(400, "Enter a valid expense amount.");
+  if (!text(input.date)) throw new ApiError(400, "Choose an expense date.");
+  const expense: Expense = {
+    id: newId(),
+    description,
+    category: text(input.category),
+    amount: round2(input.amount),
+    date: input.date,
+    paidBy: text(input.paidBy) || "Restaurant",
+  };
+  return { db: { ...db, expenses: [...db.expenses, expense] }, data: expense };
+}
+
+export function createRefund(
+  db: Db,
+  actor: Actor,
+  input: { orderId: string; amount: number; reason: string; method: "cash" | "card" },
+): Result<Refund> {
+  requireStaff(actor);
+  const order = db.orders.find((entry) => entry.id === input.orderId);
+  if (!order) throw new ApiError(404, "Order not found.");
+  if (!Number.isFinite(input.amount) || input.amount <= 0 || input.amount > order.total) {
+    throw new ApiError(400, "Refund amount must be within the order total.");
+  }
+  const reason = text(input.reason);
+  if (!reason) throw new ApiError(400, "Refund reason is required.");
+  if (input.method !== "cash" && input.method !== "card") throw new ApiError(400, "Choose cash or card.");
+  const refund: Refund = {
+    id: newId(),
+    orderId: order.id,
+    amount: round2(input.amount),
+    reason,
+    method: input.method,
+    createdAt: new Date().toISOString(),
+  };
+  return { db: { ...db, refunds: [...db.refunds, refund] }, data: refund };
+}
+
+export function addSalary(
+  db: Db,
+  actor: Actor,
+  input: { employeeName: string; month: string; gross: number; deductions: number },
+): Result<SalaryRecord> {
+  requireAdmin(actor);
+  const employeeName = text(input.employeeName);
+  if (!employeeName) throw new ApiError(400, "Employee name is required.");
+  if (!text(input.month)) throw new ApiError(400, "Pay month is required.");
+  if (!Number.isFinite(input.gross) || input.gross < 0) throw new ApiError(400, "Enter a valid gross salary.");
+  if (!Number.isFinite(input.deductions) || input.deductions < 0) throw new ApiError(400, "Enter valid deductions.");
+  const gross = round2(input.gross);
+  const deductions = round2(input.deductions);
+  const salary: SalaryRecord = {
+    id: newId(),
+    employeeName,
+    month: input.month,
+    gross,
+    deductions,
+    net: round2(gross - deductions),
+    status: "pending",
+  };
+  return { db: { ...db, salaries: [...db.salaries, salary] }, data: salary };
+}
+
+export function reconcileCashRegister(
+  db: Db,
+  actor: Actor,
+  input: { date: string; openingCash: number; cashSales: number; cashOut: number },
+): Result<CashRegister> {
+  requireStaff(actor);
+  if (!text(input.date)) throw new ApiError(400, "Choose a date.");
+  for (const value of [input.openingCash, input.cashSales, input.cashOut]) {
+    if (!Number.isFinite(value) || value < 0) throw new ApiError(400, "Cash values must be zero or greater.");
+  }
+  const openingCash = round2(input.openingCash);
+  const cashSales = round2(input.cashSales);
+  const cashOut = round2(input.cashOut);
+  const register: CashRegister = {
+    id: newId(),
+    date: input.date,
+    openingCash,
+    cashSales,
+    cashOut,
+    closingCash: round2(openingCash + cashSales - cashOut),
+    reconciled: true,
+  };
+  const existing = db.cashRegisters.find((entry) => entry.date === input.date);
+  return {
+    db: {
+      ...db,
+      cashRegisters: existing
+        ? db.cashRegisters.map((entry) => (entry.date === input.date ? { ...register, id: entry.id } : entry))
+        : [...db.cashRegisters, register],
+    },
+    data: existing ? { ...register, id: existing.id } : register,
+  };
+}
+
+export function reconcilePayment(
+  db: Db,
+  actor: Actor,
+  paymentId: string,
+): Result<PaymentRecord> {
+  requireStaff(actor);
+  const payment = db.payments.find((entry) => entry.id === paymentId);
+  if (!payment) throw new ApiError(404, "Payment not found.");
+  const updated = { ...payment, reconciled: true };
+  return {
+    db: { ...db, payments: db.payments.map((entry) => (entry.id === paymentId ? updated : entry)) },
     data: updated,
   };
 }
