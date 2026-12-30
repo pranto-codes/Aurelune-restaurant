@@ -7,6 +7,12 @@ import type { Actor, Db, Role } from "./types";
 
 const DB_KEY = "restaurant-db-v1";
 const SESSION_KEY = "restaurant-session-v1";
+const LEGACY_CATEGORIES: Record<string, string> = {
+  starters: "Starters & Appetizers",
+  mains: "Main Course",
+  desserts: "Desserts",
+  drinks: "Drinks & Beverages",
+};
 
 export interface Session {
   role: Role;
@@ -43,6 +49,22 @@ function readAll(): State {
     let db: Db;
     if (raw) {
       db = JSON.parse(raw) as Db;
+      const seededItems = seedDb().menuItems;
+      const seededById = new Map(seededItems.map((item) => [item.id, item]));
+      let changed = false;
+      const menuItems = db.menuItems.map((item) => {
+        const category = LEGACY_CATEGORIES[item.category.toLowerCase()] ?? item.category;
+        const photo = item.photo ?? seededById.get(item.id)?.photo;
+        if (category === item.category && photo === item.photo) return item;
+        changed = true;
+        return { ...item, category, ...(photo ? { photo } : {}) };
+      });
+      const existingMenuIds = new Set(db.menuItems.map((item) => item.id));
+      const newSeedItems = seededItems.filter((item) => !existingMenuIds.has(item.id));
+      if (changed || newSeedItems.length > 0) {
+        db = { ...db, menuItems: [...menuItems, ...newSeedItems] };
+        window.localStorage.setItem(DB_KEY, JSON.stringify(db));
+      }
     } else {
       db = seedDb();
       window.localStorage.setItem(DB_KEY, JSON.stringify(db));
@@ -91,9 +113,7 @@ function useStore(): State {
 }
 
 export type Read<T> =
-  | { status: "loading" }
-  | { status: "error"; error: string }
-  | { status: "ready"; data: T };
+  { status: "loading" } | { status: "error"; error: string } | { status: "ready"; data: T };
 
 /** Read data through an api function, with loading and error states. */
 export function useRead<T>(fn: (db: Db, actor: Actor) => T): Read<T> {

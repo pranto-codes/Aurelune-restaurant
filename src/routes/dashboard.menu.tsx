@@ -4,7 +4,13 @@ import { toast } from "sonner";
 import { AdminOnly } from "@/components/restaurant/admin-only";
 import { EmptyState, ErrorState, LoadingState, PageHeading } from "@/components/restaurant/states";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -37,7 +43,9 @@ function MenuAdminPage() {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeading title="Menu">Every item, including ones guests can't see right now.</PageHeading>
+        <PageHeading title="Menu">
+          Every item, including ones guests can't see right now.
+        </PageHeading>
         <Button onClick={() => setEditing("new")}>Add item</Button>
       </div>
       {read.status === "loading" ? <LoadingState label="Loading the menu" /> : null}
@@ -48,13 +56,33 @@ function MenuAdminPage() {
       {read.status === "ready" && read.data.length > 0 ? (
         <ul className="divide-y rounded-lg border bg-card">
           {read.data.map((m) => (
-            <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3" aria-label={m.name}>
-              <div className="min-w-0">
-                <p className={`font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}>{m.name}</p>
-                <p className="truncate text-sm text-muted-foreground">
-                  <span className="capitalize">{m.category}</span> · {money(m.price)}
-                  {m.description ? ` · ${m.description}` : ""}
-                </p>
+            <li
+              key={m.id}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3"
+              aria-label={m.name}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                {m.photo ? (
+                  <figure className="w-16 shrink-0">
+                    <img
+                      src={m.photo.src}
+                      alt={m.name}
+                      loading="lazy"
+                      className="h-14 w-16 rounded-md object-cover"
+                    />
+                  </figure>
+                ) : null}
+                <div className="min-w-0">
+                  <p
+                    className={`font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}
+                  >
+                    {m.name}
+                  </p>
+                  <p className="truncate text-sm text-muted-foreground">
+                    <span className="capitalize">{m.category}</span> · {money(m.price)}
+                    {m.description ? ` · ${m.description}` : ""}
+                  </p>
+                </div>
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <Switch
@@ -121,16 +149,32 @@ function MenuForm({ item, onDone }: { item: MenuItem | null; onDone: () => void 
       </div>
       <div className="space-y-2">
         <Label htmlFor="menu-description">Description</Label>
-        <Input id="menu-description" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <Input
+          id="menu-description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="menu-price">Price</Label>
-          <Input id="menu-price" type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <Input
+            id="menu-price"
+            type="number"
+            min={0}
+            step="0.01"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="menu-category">Category</Label>
-          <Input id="menu-category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="mains" />
+          <Input
+            id="menu-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="mains"
+          />
         </div>
       </div>
       <div className="flex items-center gap-3">

@@ -80,6 +80,7 @@ export interface MenuInput {
   price: number;
   category: string;
   available: boolean;
+  photo?: MenuItem["photo"];
 }
 
 function validateMenu(input: MenuInput): Omit<MenuItem, "id"> {
@@ -99,6 +100,7 @@ function validateMenu(input: MenuInput): Omit<MenuItem, "id"> {
     price: round2(input.price),
     category,
     available: input.available,
+    ...(input.photo ? { photo: input.photo } : {}),
   };
 }
 
@@ -127,7 +129,10 @@ export function updateMenuItem(
 // ---- tables ----
 
 /** Guests only get the names of free tables for the order form; staff get full rows. */
-export function listTables(db: Db, actor: Actor): RestaurantTable[] | { id: string; name: string }[] {
+export function listTables(
+  db: Db,
+  actor: Actor,
+): RestaurantTable[] | { id: string; name: string }[] {
   if (actor) return db.tables;
   return db.tables.filter((t) => t.status === "free").map((t) => ({ id: t.id, name: t.name }));
 }
@@ -373,7 +378,8 @@ export function createStaff(
   const name = text(input.name);
   const email = text(input.email).toLowerCase();
   if (!name) throw new ApiError(400, "Name is required.");
-  if (!email || !/^\S+@\S+\.\S+$/.test(email)) throw new ApiError(400, "A valid email is required.");
+  if (!email || !/^\S+@\S+\.\S+$/.test(email))
+    throw new ApiError(400, "A valid email is required.");
   if (typeof input.password !== "string" || input.password.length === 0) {
     throw new ApiError(400, "Password is required.");
   }

@@ -1,11 +1,22 @@
 export const RESTAURANT_NAME = "Aurelune";
 
+const bdt = new Intl.NumberFormat("en-BD", {
+  style: "currency",
+  currency: "BDT",
+  currencyDisplay: "narrowSymbol",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
 export function money(n: number): string {
-  return n.toFixed(2);
+  return bdt.format(Number.isFinite(n) ? n : 0);
 }
 
 export function dateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Invalid date";
+
+  return date.toLocaleString(undefined, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -15,5 +26,5 @@ export function dateTime(iso: string): string {
 }
 
 export function shortId(id: string): string {
-  return id.slice(-6).toUpperCase();
+  return id ? id.slice(-6).toUpperCase() : "";
 }

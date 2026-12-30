@@ -81,12 +81,15 @@ function DashboardLayout() {
                 <MenuIcon />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+            <SheetContent
+              side="left"
+              className="w-64 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
+            >
               <SheetTitle className="sr-only">Dashboard navigation</SheetTitle>
               <Drawer session={session} onNavigate={() => setOpen(false)} />
             </SheetContent>
           </Sheet>
-          <span className="font-display text-2xl font-semibold text-primary">{RESTAURANT_NAME}</span>
+          <span className="font-display text-2xl font-bold text-brass">{RESTAURANT_NAME}</span>
           <StatusBadge status={session.role} />
         </header>
         <main className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
@@ -104,8 +107,10 @@ function Drawer({ session, onNavigate }: { session: Session; onNavigate: () => v
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-sidebar-border px-5 py-5">
-        <p className="font-display text-3xl font-semibold text-sidebar-primary">{RESTAURANT_NAME}</p>
-        <p className="mt-1 text-xs uppercase tracking-widest text-sidebar-foreground/70">Dashboard</p>
+        <p className="font-display text-3xl font-bold text-brass">{RESTAURANT_NAME}</p>
+        <p className="mt-1 text-xs uppercase tracking-widest text-sidebar-foreground/70">
+          Dashboard
+        </p>
       </div>
       <nav aria-label="Dashboard" className="flex-1 space-y-1 overflow-y-auto p-3">
         {items.map((item) => (
@@ -127,7 +132,11 @@ function Drawer({ session, onNavigate }: { session: Session; onNavigate: () => v
           <p className="font-semibold">{session.name}</p>
           <p className="text-xs capitalize text-sidebar-foreground/70">{session.role} · demo</p>
         </div>
-        <Link to="/" onClick={onNavigate} className="block text-sm text-sidebar-foreground/85 underline-offset-4 hover:underline">
+        <Link
+          to="/"
+          onClick={onNavigate}
+          className="block text-sm text-sidebar-foreground/85 underline-offset-4 hover:underline"
+        >
           View guest site
         </Link>
         <Button

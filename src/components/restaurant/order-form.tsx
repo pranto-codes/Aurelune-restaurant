@@ -109,10 +109,25 @@ export function OrderForm() {
                 </h3>
                 <ul className="divide-y rounded-lg border bg-card">
                   {items.map((m) => (
-                    <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
-                      <div className="min-w-0">
-                        <p className="font-medium">{m.name}</p>
-                        <p className="text-sm text-muted-foreground">{money(m.price)}</p>
+                    <li
+                      key={m.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {m.photo ? (
+                          <figure className="w-16 shrink-0">
+                            <img
+                              src={m.photo.src}
+                              alt={m.name}
+                              loading="lazy"
+                              className="h-14 w-16 rounded-md object-cover"
+                            />
+                          </figure>
+                        ) : null}
+                        <div className="min-w-0">
+                          <p className="font-medium">{m.name}</p>
+                          <p className="text-sm text-muted-foreground">{money(m.price)}</p>
+                        </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <Button
@@ -125,7 +140,10 @@ export function OrderForm() {
                         >
                           <Minus />
                         </Button>
-                        <span className="w-6 text-center font-semibold tabular-nums" aria-label={`${m.name} quantity`}>
+                        <span
+                          className="w-6 text-center font-semibold tabular-nums"
+                          aria-label={`${m.name} quantity`}
+                        >
                           {qty[m.id] ?? 0}
                         </span>
                         <Button
@@ -147,12 +165,31 @@ export function OrderForm() {
         )}
       </fieldset>
 
+      <fieldset className="space-y-3">
+        <legend className="mb-3 font-display text-2xl font-semibold">3. Payment method</legend>
+        <div className="rounded-lg border border-primary/40 bg-primary/5 p-4">
+          <p className="font-semibold">Pay at the restaurant</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Your order will be sent unpaid. No payment is collected on this page.
+          </p>
+        </div>
+        <div className="rounded-lg border bg-muted/30 p-4">
+          <p className="font-semibold">Online checkout — coming soon</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Planned methods: cards with Stripe, plus bKash, Nagad, and supported bank methods
+            through SSLCOMMERZ. Online payments are not active yet.
+          </p>
+        </div>
+      </fieldset>
+
       {error ? <ErrorState message={error} /> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card px-4 py-4">
         <p className="text-sm text-muted-foreground">
-          Total <span className="ml-1 text-xl font-semibold text-foreground tabular-nums">{money(total)}</span>
-          <span className="ml-2">No payment on this page.</span>
+          Total{" "}
+          <span className="ml-1 text-xl font-semibold text-foreground tabular-nums">
+            {money(total)}
+          </span>
         </p>
         <Button type="submit" size="lg">
           Send order
@@ -161,4 +198,3 @@ export function OrderForm() {
     </form>
   );
 }
-

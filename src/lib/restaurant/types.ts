@@ -15,6 +15,10 @@ export const ORDER_STATUSES: readonly OrderStatus[] = [
   "cancelled",
 ];
 
+export interface MenuPhoto {
+  src: string;
+}
+
 export interface MenuItem {
   id: string;
   name: string;
@@ -22,6 +26,7 @@ export interface MenuItem {
   price: number;
   category: string;
   available: boolean;
+  photo?: MenuPhoto;
 }
 
 export interface RestaurantTable {

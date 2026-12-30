@@ -17,6 +17,7 @@ import {
   updateTableStatus,
 } from "@/lib/restaurant/api";
 import { seedDb } from "@/lib/restaurant/seed";
+import { dateTime, money, shortId } from "@/lib/restaurant/format";
 import type { Db } from "@/lib/restaurant/types";
 
 const T1 = "seed-table-1";
@@ -39,10 +40,65 @@ function tableStatus(db: Db, id: string) {
 }
 
 function orderFor(db: Db, tableId = T1) {
-  return createOrder(db, null, { tableId, items: [{ menuItemId: ITEM, qty: 2 }, { menuItemId: ITEM2, qty: 1 }] });
+  return createOrder(db, null, {
+    tableId,
+    items: [
+      { menuItemId: ITEM, qty: 2 },
+      { menuItemId: ITEM2, qty: 1 },
+    ],
+  });
 }
 
 const future = () => new Date(Date.now() + 86_400_000).toISOString();
+
+describe("format and seed helpers", () => {
+  it("formats money and short ids safely", () => {
+    expect(money(7)).toBe("৳7");
+    expect(money(7.5)).toBe("৳7.5");
+    expect(money(1100)).toBe("৳1,100");
+    expect(money(Number.NaN)).toBe("৳0");
+    expect(money(Number.POSITIVE_INFINITY)).toBe("৳0");
+    expect(shortId("seed-menu-123456")).toBe("123456");
+    expect(shortId("")).toBe("");
+  });
+
+  it("does not render an invalid date as a browser locale string", () => {
+    expect(dateTime("not-a-date")).toBe("Invalid date");
+  });
+
+  it("returns independent seeded menu and table records", () => {
+    const first = seedDb();
+    const second = seedDb();
+    first.menuItems[0].name = "Changed";
+    first.tables[0].name = "Changed";
+
+    expect(second.menuItems[0].name).toBe("Charred corn ribs");
+    expect(second.tables[0].name).toBe("T1");
+  });
+
+  it("seeds the full requested menu with BDT prices and distinct combo pricing", () => {
+    const items = seedDb().menuItems;
+
+    expect(items).toHaveLength(112);
+    expect(items.find((item) => item.name === "Family Meal Box")?.price).toBe(1500);
+    expect(
+      items.find((item) => item.name === "Mixed Grill Platter" && item.category === "Main Course")
+        ?.price,
+    ).toBe(850);
+    expect(
+      items.find(
+        (item) =>
+          item.name === "Mixed Grill Platter" && item.category === "Special Platters & Combos",
+      )?.price,
+    ).toBe(950);
+    expect(new Set(items.map((item) => item.category)).size).toBe(10);
+    expect(items.every((item) => item.photo?.src)).toBe(true);
+    for (const category of new Set(items.map((item) => item.category))) {
+      const categoryItems = items.filter((item) => item.category === category);
+      expect(new Set(categoryItems.map((item) => item.photo?.src)).size).toBe(categoryItems.length);
+    }
+  });
+});
 
 describe("menu", () => {
   it("public menu hides unavailable items", () => {
@@ -60,8 +116,16 @@ describe("menu", () => {
   });
   it("a missing name or a price of 0 is rejected", () => {
     const db = seedDb();
-    expect(status(() => createMenuItem(db, "admin", { name: "", price: 5, category: "x", available: true }))).toBe(400);
-    expect(status(() => createMenuItem(db, "admin", { name: "A", price: 0, category: "x", available: true }))).toBe(400);
+    expect(
+      status(() =>
+        createMenuItem(db, "admin", { name: "", price: 5, category: "x", available: true }),
+      ),
+    ).toBe(400);
+    expect(
+      status(() =>
+        createMenuItem(db, "admin", { name: "A", price: 0, category: "x", available: true }),
+      ),
+    ).toBe(400);
   });
 });
 
@@ -94,7 +158,9 @@ describe("orders", () => {
     expect(listFreeTables(db).some((t) => t.id === T1)).toBe(false);
   });
   it("line prices stay the same after the menu price changes", () => {
-    let { db, data } = orderFor(seedDb());
+    const order = orderFor(seedDb());
+    let db = order.db;
+    const data = order.data;
     db = updateMenuItem(db, "admin", ITEM, { price: 99 }).db;
     expect(db.orders.find((o) => o.id === data.id)?.items[0]?.price).toBe(7.5);
   });
@@ -103,8 +169,14 @@ describe("orders", () => {
     const taken = orderFor(db).db;
     expect(status(() => orderFor(taken))).toBe(400);
     expect(status(() => createOrder(db, null, { tableId: T1, items: [] }))).toBe(400);
-    expect(status(() => createOrder(db, null, { tableId: T1, items: [{ menuItemId: ITEM, qty: 0 }] }))).toBe(400);
-    expect(status(() => createOrder(db, null, { tableId: T1, items: [{ menuItemId: "seed-menu-7", qty: 1 }] }))).toBe(400);
+    expect(
+      status(() => createOrder(db, null, { tableId: T1, items: [{ menuItemId: ITEM, qty: 0 }] })),
+    ).toBe(400);
+    expect(
+      status(() =>
+        createOrder(db, null, { tableId: T1, items: [{ menuItemId: "seed-menu-7", qty: 1 }] }),
+      ),
+    ).toBe(400);
   });
   it("rejects a second active order even when the table was set back to free", () => {
     let { db } = orderFor(seedDb());
@@ -112,7 +184,9 @@ describe("orders", () => {
     expect(status(() => orderFor(db))).toBe(400);
   });
   it("moves open → preparing → served → paid and nothing else", () => {
-    let { db, data } = orderFor(seedDb());
+    const order = orderFor(seedDb());
+    let db = order.db;
+    const data = order.data;
     expect(status(() => updateOrderStatus(db, "staff", data.id, "served"))).toBe(400);
     expect(status(() => updateOrderStatus(db, "staff", data.id, "paid"))).toBe(400);
     expect(db.orders[0]?.status).toBe("open");
@@ -150,13 +224,27 @@ describe("reservations", () => {
     expect(data.status).toBe("booked");
     expect(data.tableId).toBeUndefined();
     const past = new Date(Date.now() - 60_000).toISOString();
-    expect(status(() => createReservation(db, null, { name: "Ana", phone: "555", partySize: 2, at: past }))).toBe(400);
-    expect(status(() => createReservation(db, null, { name: " ", phone: "555", partySize: 2, at: future() }))).toBe(400);
-    expect(status(() => createReservation(db, null, { name: "Ana", phone: "555", partySize: 0, at: future() }))).toBe(400);
+    expect(
+      status(() =>
+        createReservation(db, null, { name: "Ana", phone: "555", partySize: 2, at: past }),
+      ),
+    ).toBe(400);
+    expect(
+      status(() =>
+        createReservation(db, null, { name: " ", phone: "555", partySize: 2, at: future() }),
+      ),
+    ).toBe(400);
+    expect(
+      status(() =>
+        createReservation(db, null, { name: "Ana", phone: "555", partySize: 0, at: future() }),
+      ),
+    ).toBe(400);
     expect(status(() => listReservations(db, null))).toBe(401);
   });
   it("assign keeps it booked and reserves the table; seat occupies it", () => {
-    let { db, data } = book(seedDb());
+    const booking = book(seedDb());
+    let db = booking.db;
+    const data = booking.data;
     const assigned = updateReservation(db, "staff", data.id, { action: "assign", tableId: T2 });
     expect(assigned.data.status).toBe("booked");
     expect(tableStatus(assigned.db, T2)).toBe("reserved");
@@ -176,8 +264,16 @@ describe("reservations", () => {
   });
   it("party size is not checked against seats", () => {
     const db = seedDb();
-    const big = createReservation(db, null, { name: "Ana", phone: "555", partySize: 20, at: future() });
-    expect(updateReservation(big.db, "staff", big.data.id, { action: "assign", tableId: T1 }).data.tableId).toBe(T1);
+    const big = createReservation(db, null, {
+      name: "Ana",
+      phone: "555",
+      partySize: 20,
+      at: future(),
+    });
+    expect(
+      updateReservation(big.db, "staff", big.data.id, { action: "assign", tableId: T1 }).data
+        .tableId,
+    ).toBe(T1);
   });
 });
 
