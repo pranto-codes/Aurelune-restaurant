@@ -1,4 +1,4 @@
-export const RESTAURANT_NAME = "Saffron & Smoke";
+export const RESTAURANT_NAME = "Aurelune";
 
 export function money(n: number): string {
   return n.toFixed(2);

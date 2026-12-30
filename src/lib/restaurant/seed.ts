@@ -2,7 +2,7 @@ import type { Db, MenuItem, RestaurantTable } from "./types";
 
 const menu: Omit<MenuItem, "id">[] = [
   { name: "Charred corn ribs", description: "Smoked chilli butter, lime", price: 7.5, category: "starters", available: true },
-  { name: "Saffron arancini", description: "Three pieces, roast garlic aioli", price: 8, category: "starters", available: true },
+  { name: "Golden arancini", description: "Three pieces, roast garlic aioli", price: 8, category: "starters", available: true },
   { name: "Burrata & blistered tomato", description: "Basil oil, grilled sourdough", price: 9.5, category: "starters", available: true },
   { name: "Wood-fired half chicken", description: "Saffron yoghurt, pickled onion", price: 18, category: "mains", available: true },
   { name: "Smoked short rib", description: "Twelve-hour beef, bone marrow jus", price: 24.5, category: "mains", available: true },

@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All business rules live as pure functions in `src/lib/restaurant/api.ts`, one per API route in `docs/Restaurant_Management_Architecture.md`, each checking the caller's role itself. Why: the spec requires server-side-style checks, not just hidden links, and pure functions are testable (`src/test/restaurant-rules.test.ts`).
+- Saved data is read and written only through `src/lib/restaurant/store.ts` (`useRead`, `call`). Why: storage is in the browser for now and must be swappable for a real database in one place.
+- Sign-in is a labelled demo (role picker); never accept arbitrary credentials or store passwords until real accounts exist. Why: a fake login would look like a working one.
